@@ -8,14 +8,6 @@ CREATE TABLE IF NOT EXISTS meter_readings (
     data JSONB NOT NULL,
     ingestion_timestamp TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
---CREATE TABLE meter_readings (
---    kafka_topic VARCHAR(255),
---    kafka_partition INTEGER,
---    kafka_offset BIGINT,
---    json_data TEXT,
---    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
---    PRIMARY KEY (kafka_topic, kafka_partition, kafka_offset)
---);
 
 -- Create index on extracted timestamp from JSONB for efficient querying
 CREATE INDEX IF NOT EXISTS idx_meter_readings_timestamp ON meter_readings

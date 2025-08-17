@@ -75,55 +75,55 @@ services:
 #    networks:
 #      - kafka-network
 
-  # Kafka Connect - For running connectors
-  kafka-connect:
-    build:
-      context: .
-      dockerfile: Dockerfile.connectors
-    hostname: kafka-connect
-    container_name: kafka-connect
-    depends_on:
-      kafka:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
-#      schema-registry:
+#  # Kafka Connect - For running connectors
+#  kafka-connect:
+#    build:
+#      context: .
+#      dockerfile: Dockerfile.connectors
+#    hostname: kafka-connect
+#    container_name: kafka-connect
+#    depends_on:
+#      kafka:
 #        condition: service_healthy
-    ports:
-      - "8083:8083"
-    environment:
-      CONNECT_BOOTSTRAP_SERVERS: 'kafka:29092'
-      CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
-      CONNECT_REST_PORT: 8083
-      CONNECT_GROUP_ID: lucas-connect-cluster
-      CONNECT_CONFIG_STORAGE_TOPIC: lucas-connect-configs
-      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
-      CONNECT_OFFSET_FLUSH_INTERVAL_MS: 10000
-      CONNECT_OFFSET_STORAGE_TOPIC: lucas-connect-offsets
-      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
-      CONNECT_STATUS_STORAGE_TOPIC: lucas-connect-status
-      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
-      CONNECT_KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
-      CONNECT_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
-      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: false
-      CONNECT_INTERNAL_KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
-      CONNECT_INTERNAL_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
-      CONNECT_PLUGIN_PATH: "/usr/share/java,/usr/share/confluent-hub-components"
-      CONNECT_LOG4J_LOGGERS: org.apache.zookeeper=ERROR,org.I0Itec.zkclient=ERROR,org.reflections=ERROR
-      CONNECT_PRODUCER_BATCH_SIZE: 65536
-      CONNECT_PRODUCER_LINGER_MS: 5
-      CONNECT_PRODUCER_COMPRESSION_TYPE: snappy
-      CONNECT_CONSUMER_MAX_POLL_RECORDS: 1000
-    healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:8083/" ]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-    networks:
-      - kafka-network
-#    volumes:
-#      # Mount for custom connectors
-#      - ./connectors:/usr/share/confluent-hub-components/custom
+#      postgres:
+#        condition: service_healthy
+##      schema-registry:
+##        condition: service_healthy
+#    ports:
+#      - "8083:8083"
+#    environment:
+#      CONNECT_BOOTSTRAP_SERVERS: 'kafka:29092'
+#      CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
+#      CONNECT_REST_PORT: 8083
+#      CONNECT_GROUP_ID: lucas-connect-cluster
+#      CONNECT_CONFIG_STORAGE_TOPIC: lucas-connect-configs
+#      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+#      CONNECT_OFFSET_FLUSH_INTERVAL_MS: 10000
+#      CONNECT_OFFSET_STORAGE_TOPIC: lucas-connect-offsets
+#      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+#      CONNECT_STATUS_STORAGE_TOPIC: lucas-connect-status
+#      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+#      CONNECT_KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+#      CONNECT_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+#      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: false
+#      CONNECT_INTERNAL_KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+#      CONNECT_INTERNAL_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+#      CONNECT_PLUGIN_PATH: "/usr/share/java,/usr/share/confluent-hub-components"
+#      CONNECT_LOG4J_LOGGERS: org.apache.zookeeper=ERROR,org.I0Itec.zkclient=ERROR,org.reflections=ERROR
+#      CONNECT_PRODUCER_BATCH_SIZE: 65536
+#      CONNECT_PRODUCER_LINGER_MS: 5
+#      CONNECT_PRODUCER_COMPRESSION_TYPE: snappy
+#      CONNECT_CONSUMER_MAX_POLL_RECORDS: 1000
+#    healthcheck:
+#      test: [ "CMD", "curl", "-f", "http://localhost:8083/" ]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 5
+#    networks:
+#      - kafka-network
+##    volumes:
+##      # Mount for custom connectors
+##      - ./connectors:/usr/share/confluent-hub-components/custom
 
 #  connector-setup:
 #    image: curlimages/curl:latest
@@ -147,8 +147,8 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
-      kafka-connect:
-        condition: service_healthy
+#      kafka-connect:
+#        condition: service_healthy
     ports:
       - "8080:8080"
     restart: always
@@ -188,10 +188,10 @@ services:
 
   # Smart Meter Producer Application
   smart-meter-producer:
-    build: .
+    build: ./src/producer
     container_name: lucas-smart-meter-producer
     volumes:
-      - ./:/app
+      - ./src/producer:/app
     depends_on:
       kafka:
         condition: service_healthy
@@ -217,6 +217,34 @@ services:
       KAFKA_COMPRESSION: snappy
       KAFKA_MAX_IN_FLIGHT: 5
       KAFKA_BUFFER_MEMORY: 67108864  # 64MB
+    networks:
+      - kafka-network
+
+  # Smart Meter Consumer Application
+  smart-meter-consumer:
+    build: ./src/consumer
+    container_name: lucas-smart-meter-consumer
+    volumes:
+        - ./src/consumer:/app
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      # Kafka Connection
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_TOPIC: smart-meters
+
+      # Database settings
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: lucas_iot
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_TABLE: meter_readings
+
+      # Performance settings
+      BATCH_SIZE: 1000
+      MAX_WORKERS: 4
     networks:
       - kafka-network
 

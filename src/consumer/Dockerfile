@@ -15,11 +15,11 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
-COPY main.py .
+COPY consumer.py .
 
 # Create non-root user for security
-RUN useradd -m -u 1001 producer
-USER producer
+RUN useradd -m -u 1001 consumer
+USER consumer
 
 # Logs show up immediately.
 ENV PYTHONUNBUFFERED=1
@@ -27,4 +27,4 @@ ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 
 # Command to run the application
-CMD ["python", "main.py"]
+CMD ["python", "consumer.py"]
